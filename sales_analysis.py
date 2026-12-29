@@ -1,86 +1,209 @@
-# Sales Performance Analysis
 
-## Project Overview
+import pandas as pd
+import matplotlib.pyplot as plt
+from pathlib import Path
 
-This project analyses a sample sales dataset using Python, Pandas and Matplotlib.
+# ==========================================
+# 1. PROJECT SETUP
+# ==========================================
 
-The main objective is to explore sales performance, identify the best-selling products, compare regional sales and understand monthly sales trends.
+output_folder = Path("output")
+output_folder.mkdir(exist_ok=True)
 
-## Technologies Used
+# ==========================================
+# 2. LOAD SALES DATA
+# ==========================================
 
-- Python 3
-- Pandas
-- Matplotlib
-- CSV
+df = pd.read_csv("data/sales.csv")
 
-## Project Structure
+print("\n===== FIRST 5 ROWS =====")
+print(df.head())
 
-```text
-sales-performance-analysis/
-│
-├── data/
-│   └── sales.csv
-│
-├── output/
-│   ├── cleaned_sales.csv
-│   ├── sales_by_product.csv
-│   ├── sales_by_category.csv
-│   ├── sales_by_region.csv
-│   ├── monthly_sales.csv
-│   ├── sales_by_product.png
-│   ├── sales_by_region.png
-│   └── monthly_sales.png
-│
-├── sales_analysis.py
-└── README.md
-```
+# ==========================================
+# 3. DATASET EXPLORATION
+# ==========================================
 
-## Analysis Performed
+print("\n===== DATASET DIMENSIONS =====")
+print(df.shape)
 
-1. Loaded and explored the sales dataset.
-2. Checked missing values and duplicate records.
-3. Converted columns to appropriate data types.
-4. Cleaned and exported the dataset.
-5. Calculated total sales and total units sold.
-6. Calculated average sales per order.
-7. Analysed sales by product.
-8. Compared sales by product category.
-9. Analysed sales by region.
-10. Examined monthly sales performance.
-11. Created charts using Matplotlib.
+print("\n===== DATASET INFORMATION =====")
+df.info()
 
-## Key Skills Demonstrated
+print("\n===== COLUMN NAMES =====")
+print(df.columns.tolist())
 
-- Data loading and exploration
-- Data cleaning with Pandas
-- Data aggregation and grouping
-- Sorting and analysing data
-- Business performance analysis
-- Data visualisation
-- Exporting reports and charts
+# ==========================================
+# 4. DATA QUALITY CHECKS
+# ==========================================
 
-## How to Run the Project
+print("\n===== MISSING VALUES =====")
+print(df.isnull().sum())
 
-Install the required libraries:
+print("\n===== DUPLICATE ROWS =====")
+print(df.duplicated().sum())
 
-```bash
-pip install pandas matplotlib
-```
+# Convert columns to the correct data types
+df["Order Date"] = pd.to_datetime(
+    df["Order Date"], errors="coerce"
+)
 
-Run the Python script:
+numeric_columns = ["Quantity", "Unit Price", "Sales"]
 
-```bash
-python sales_analysis.py
-```
+for column in numeric_columns:
+    df[column] = pd.to_numeric(
+        df[column], errors="coerce"
+    )
 
-The generated reports and charts will be saved in the `output` folder.
+# Remove rows with missing essential information
+df = df.dropna(
+    subset=[
+        "Order Date",
+        "Region",
+        "Product",
+        "Category",
+        "Quantity",
+        "Unit Price",
+        "Sales"
+    ]
+)
 
-## Dataset
+# Save cleaned dataset
+df.to_csv(
+    output_folder / "cleaned_sales.csv",
+    index=False
+)
 
-This project uses a small sample dataset created for educational and portfolio purposes. It does not represent actual company sales.
+print("\n===== CLEANED DATASET =====")
+print(df.shape)
 
-## Conclusion
+# ==========================================
+# 5. OVERALL SALES ANALYSIS
+# ==========================================
 
-This project demonstrates how Python can be used to explore sales data, identify business performance patterns and produce useful analytical reports.
+total_sales = df["Sales"].sum()
+total_orders = len(df)
+total_units = df["Quantity"].sum()
+average_sale = df["Sales"].mean()
 
-It is part of my journey towards becoming a Data Analyst.
+print("\n===== OVERALL SALES PERFORMANCE =====")
+print(f"Total sales: €{total_sales:,.2f}")
+print(f"Total orders: {total_orders}")
+print(f"Total units sold: {total_units}")
+print(f"Average sales per order: €{average_sale:,.2f}")
+
+# ==========================================
+# 6. SALES BY PRODUCT
+# ==========================================
+
+product_sales = (
+    df.groupby("Product")["Sales"]
+    .sum()
+    .sort_values(ascending=False)
+)
+
+print("\n===== SALES BY PRODUCT =====")
+print(product_sales.round(2))
+
+product_sales.to_csv(
+    output_folder / "sales_by_product.csv"
+)
+
+# ==========================================
+# 7. SALES BY CATEGORY
+# ==========================================
+
+category_sales = (
+    df.groupby("Category")["Sales"]
+    .sum()
+    .sort_values(ascending=False)
+)
+
+print("\n===== SALES BY CATEGORY =====")
+print(category_sales.round(2))
+
+category_sales.to_csv(
+    output_folder / "sales_by_category.csv"
+)
+
+# ==========================================
+# 8. SALES BY REGION
+# ==========================================
+
+region_sales = (
+    df.groupby("Region")["Sales"]
+    .sum()
+    .sort_values(ascending=False)
+)
+
+print("\n===== SALES BY REGION =====")
+print(region_sales.round(2))
+
+region_sales.to_csv(
+    output_folder / "sales_by_region.csv"
+)
+
+# ==========================================
+# 9. MONTHLY SALES ANALYSIS
+# ==========================================
+
+df["Month"] = df["Order Date"].dt.to_period("M").astype(str)
+
+monthly_sales = (
+    df.groupby("Month")["Sales"]
+    .sum()
+    .sort_index()
+)
+
+print("\n===== MONTHLY SALES =====")
+print(monthly_sales.round(2))
+
+monthly_sales.to_csv(
+    output_folder / "monthly_sales.csv"
+)
+
+# ==========================================
+# 10. CREATE VISUALISATIONS
+# ==========================================
+
+# Chart 1: Sales by product
+
+plt.figure(figsize=(9, 5))
+product_sales.plot(kind="bar")
+plt.title("Sales by Product")
+plt.xlabel("Product")
+plt.ylabel("Sales (€)")
+plt.xticks(rotation=45)
+plt.tight_layout()
+plt.savefig(output_folder / "sales_by_product.png")
+plt.close()
+
+# Chart 2: Sales by region
+
+plt.figure(figsize=(8, 5))
+region_sales.plot(kind="bar")
+plt.title("Sales by Region")
+plt.xlabel("Region")
+plt.ylabel("Sales (€)")
+plt.xticks(rotation=0)
+plt.tight_layout()
+plt.savefig(output_folder / "sales_by_region.png")
+plt.close()
+
+# Chart 3: Monthly sales
+
+plt.figure(figsize=(8, 5))
+monthly_sales.plot(kind="line", marker="o")
+plt.title("Monthly Sales Performance")
+plt.xlabel("Month")
+plt.ylabel("Sales (€)")
+plt.grid(True)
+plt.tight_layout()
+plt.savefig(output_folder / "monthly_sales.png")
+plt.close()
+
+# ==========================================
+# 11. FINAL MESSAGE
+# ==========================================
+
+print("\n===== ANALYSIS COMPLETED =====")
+print("Reports and charts saved in the output folder.")
